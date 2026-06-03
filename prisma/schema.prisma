@@ -1,0 +1,68 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  SELLER
+  BUYER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String   // Hashed
+  role      Role     @default(BUYER)
+  name      String
+  products  Product[] // Linked to Seller
+  orders    Order[]   // Linked to Buyer
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  sku           String   @unique
+  name          String
+  description   String?
+  category      String
+  
+  // Base Unit Strategy: Store everything internally in the lowest base unit
+  // Weight -> grams (g), Volume -> milliliters (mL), Count -> items
+  baseUnit      String   // "g", "mL", "items"
+  stockQty      Decimal  @db.Decimal(20, 8) 
+  basePricePerUnit Decimal @db.Decimal(20, 8) // Price per single base unit in INR
+  
+  sellerId      String
+  seller        User     @relation(fields: [sellerId], references: [id])
+  orderItems    OrderItem[]
+  createdAt     DateTime @default(now())
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  buyerId     String
+  buyer       User        @relation(fields: [buyerId], references: [id])
+  totalAmount Decimal     @db.Decimal(20, 8) 
+  status      String      @default("PENDING") // PENDING, APPROVED
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id])
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  
+  orderedQty  Decimal  @db.Decimal(20, 8) // The quantity value user typed
+  orderedUnit String   // The unit they selected (e.g., "kg")
+  
+  baseQtyUsed Decimal  @db.Decimal(20, 8) // Converted qty back to base unit
+  priceInINR  Decimal  @db.Decimal(20, 8) // Subtotal for this item row
+}
