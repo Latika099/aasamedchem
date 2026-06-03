@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(
+  request: Request,
+  context: any
+) {
+  
   try {
-    const { id } = params;
+    const { id } = context.params;
     const body = await request.json();
     const { status } = body; // PENDING, APPROVED, REJECTED, COMPLETED
 
